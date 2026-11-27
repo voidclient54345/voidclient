@@ -1,0 +1,1335 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VoidClient — Каталог игр</title>
+  <style>
+    :root {
+      --bg: #07080c;
+      --card: rgba(14, 17, 26, 0.82);
+      --card-border: rgba(139, 92, 246, 0.25);
+      --accent: #8b5cf6;
+      --accent-hover: #7c3aed;
+      --green: #10b981;
+      --red: #ef4444;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Inter, system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at 50% 0%, #131629 0%, #07080c 65%, #040508 100%);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    #rain-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .rain-fog {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 180px;
+      background: linear-gradient(to top, rgba(139, 92, 246, 0.06), transparent);
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .wrapper {
+      position: relative;
+      z-index: 1;
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 0 20px 60px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 22px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      margin-bottom: 32px;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .logo {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      background: linear-gradient(90deg, #fff, #a78bfa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    nav {
+      display: flex;
+      gap: 24px;
+    }
+
+    nav a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 14px;
+      transition: 0.2s;
+    }
+
+    nav a:hover {
+      color: #fff;
+    }
+
+    .auth-area {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-login-open {
+      padding: 9px 18px;
+      border-radius: 10px;
+      background: rgba(139, 92, 246, 0.16);
+      border: 1px solid rgba(139, 92, 246, 0.45);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .btn-login-open:hover {
+      background: var(--accent);
+    }
+
+    .user-pill {
+      display: none;
+      align-items: center;
+      gap: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(139, 92, 246, 0.35);
+      padding: 6px 14px;
+      border-radius: 12px;
+    }
+
+    .user-avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #8b5cf6, #6d28d9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 14px;
+      text-transform: uppercase;
+    }
+
+    .user-details {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .user-name {
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .user-email {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .btn-logout {
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .btn-logout:hover {
+      background: rgba(239, 68, 68, 0.3);
+      color: #fff;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 5, 10, 0.78);
+      backdrop-filter: blur(8px);
+      z-index: 200;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-backdrop.show {
+      display: flex;
+    }
+
+    .auth-modal {
+      width: 100%;
+      max-width: 410px;
+      background: #10131e;
+      border: 1px solid rgba(139, 92, 246, 0.35);
+      border-radius: 18px;
+      padding: 26px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+      position: relative;
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      background: rgba(255, 255, 255, 0.06);
+      border: none;
+      color: var(--muted);
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+
+    .modal-close:hover {
+      color: #fff;
+      background: rgba(239, 68, 68, 0.25);
+    }
+
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: rgba(0, 0, 0, 0.35);
+      padding: 5px;
+      border-radius: 12px;
+      margin-bottom: 20px;
+    }
+
+    .auth-tab {
+      padding: 9px;
+      border: none;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .auth-tab.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .form-group input {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #fff;
+      font-size: 14px;
+      outline: none;
+      transition: 0.2s;
+    }
+
+    .form-group input:focus {
+      border-color: var(--accent);
+      background: rgba(139, 92, 246, 0.08);
+    }
+
+    .field-hint {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+
+    .auth-error {
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      padding: 9px 12px;
+      border-radius: 9px;
+      font-size: 12px;
+      margin-bottom: 14px;
+      display: none;
+      line-height: 1.45;
+    }
+
+    .catalog-section {
+      margin-bottom: 36px;
+    }
+
+    .catalog-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .catalog-header h2 {
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .catalog-header span {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .games-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 18px;
+    }
+
+    .game-card {
+      background: var(--card);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(12px);
+      border-radius: 16px;
+      padding: 20px;
+      cursor: pointer;
+      transition: 0.25s;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .game-card:hover {
+      border-color: rgba(139, 92, 246, 0.5);
+      transform: translateY(-2px);
+    }
+
+    .game-card.active {
+      border-color: var(--accent);
+      background: linear-gradient(135deg, rgba(139, 92, 246, 0.16), rgba(16, 19, 28, 0.85));
+      box-shadow: 0 0 25px rgba(139, 92, 246, 0.2);
+    }
+
+    .game-info {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .game-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 18px;
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .icon-mc {
+      background: linear-gradient(135deg, #10b981, #047857);
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3);
+    }
+
+    .icon-rr {
+      background: linear-gradient(135deg, #8b5cf6, #5b21b6);
+      box-shadow: 0 4px 14px rgba(139, 92, 246, 0.35);
+    }
+
+    .game-meta h3 {
+      font-size: 18px;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .game-meta p {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .game-status {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--green);
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .game-status.offline {
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+    }
+
+    .stats-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+
+    .stat-box {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      backdrop-filter: blur(12px);
+      border-radius: 14px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .stat-value {
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .stat-value.safe {
+      color: var(--green);
+    }
+
+    .stat-value.offline {
+      color: #fca5a5;
+    }
+
+    .stat-label {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 24px;
+      margin-bottom: 40px;
+    }
+
+    @media (max-width: 860px) {
+      .hero-grid {
+        grid-template-columns: 1fr;
+      }
+      nav {
+        display: none;
+      }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      backdrop-filter: blur(12px);
+      border-radius: 16px;
+      padding: 26px;
+    }
+
+    .preview-box {
+      height: 310px;
+      border-radius: 12px;
+      background: radial-gradient(circle at center, rgba(139, 92, 246, 0.22), rgba(10, 12, 18, 0.92));
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+    }
+
+    .preview-box h2 {
+      font-size: 32px;
+      letter-spacing: 2px;
+      margin-bottom: 8px;
+    }
+
+    .preview-box span {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .product-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .badge-safe {
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--green);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .badge-safe.offline {
+      background: rgba(239, 68, 68, 0.15);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+
+    .product-desc {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.55;
+      margin-bottom: 22px;
+    }
+
+    .specs-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 24px;
+      padding: 16px;
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.28);
+    }
+
+    .spec-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+    }
+
+    .spec-row span:first-child {
+      color: var(--muted);
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+      box-shadow: 0 0 24px rgba(139, 92, 246, 0.35);
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      transform: translateY(-1px);
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .section-title h3 {
+      font-size: 22px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    .tab-btn {
+      padding: 10px 16px;
+      border-radius: 10px;
+      background: var(--card);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 14px;
+      transition: 0.2s;
+    }
+
+    .tab-btn.active,
+    .tab-btn:hover {
+      color: #fff;
+      border-color: var(--accent);
+      background: rgba(139, 92, 246, 0.16);
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 12px;
+    }
+
+    .feature-item {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      padding: 14px 16px;
+      border-radius: 10px;
+      font-size: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .feature-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      color: #fff;
+    }
+
+    .feature-title::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+      flex-shrink: 0;
+    }
+
+    .feature-desc {
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.45;
+      padding-left: 16px;
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="rain-canvas"></canvas>
+  <div class="rain-fog"></div>
+
+  <div class="modal-backdrop" id="auth-modal">
+    <div class="auth-modal">
+      <button class="modal-close" onclick="closeAuthModal()">✕</button>
+
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="tab-login" onclick="switchAuthTab('login')">Вход</button>
+        <button class="auth-tab" id="tab-register" onclick="switchAuthTab('register')">Регистрация</button>
+      </div>
+
+      <div class="auth-error" id="auth-error"></div>
+
+      <form id="form-login" onsubmit="handleLogin(event)">
+        <div class="form-group">
+          <label>Логин</label>
+          <input type="text" id="login-username" placeholder="Введите логин" required />
+        </div>
+        <div class="form-group">
+          <label>Пароль</label>
+          <input type="password" id="login-password" placeholder="Введите пароль" required />
+        </div>
+        <button type="submit" class="btn-primary" style="margin-top: 6px;">Войти в аккаунт</button>
+      </form>
+
+      <form id="form-register" style="display: none;" onsubmit="handleRegister(event)">
+        <div class="form-group">
+          <label>Логин</label>
+          <input type="text" id="reg-username" placeholder="Придумайте логин" oninput="filterLoginInput(this)" required />
+          <div class="field-hint">Запрещены символы: -_=+"@!№#;$%^:&?*(),&gt;&lt;</div>
+        </div>
+        <div class="form-group">
+          <label>Почта</label>
+          <input type="email" id="reg-email" placeholder="name@gmail.com / rambler.ru / icloud.com" required />
+          <div class="field-hint">Только @gmail.com, @rambler.ru или @icloud.com</div>
+        </div>
+        <div class="form-group">
+          <label>Пароль</label>
+          <input type="password" id="reg-password" placeholder="От 8 символов (A-Z, a-z, 0-9)" required />
+          <div class="field-hint">Минимум 8 символов, заглавная и строчная буквы + цифра</div>
+        </div>
+        <div class="form-group">
+          <label>Повтор пароля</label>
+          <input type="password" id="reg-password-confirm" placeholder="Повторите пароль" required />
+        </div>
+        <button type="submit" class="btn-primary" style="margin-top: 6px;">Зарегистрироваться</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="wrapper">
+    <header>
+      <div class="logo">VOIDCLIENT</div>
+      <nav>
+        <a href="#catalog">Каталог игр</a>
+        <a href="#overview">Обзор</a>
+        <a href="#features">Функционал</a>
+      </nav>
+
+      <div class="auth-area">
+        <button class="btn-login-open" id="open-auth-btn" onclick="openAuthModal('login')">
+          Войти / Регистрация
+        </button>
+
+        <div class="user-pill" id="user-pill">
+          <div class="user-avatar" id="user-avatar">U</div>
+          <div class="user-details">
+            <span class="user-name" id="user-name">User</span>
+            <span class="user-email" id="user-email">user@gmail.com</span>
+          </div>
+          <button class="btn-logout" onclick="logoutUser()">Выйти</button>
+        </div>
+      </div>
+    </header>
+
+    <section class="catalog-section" id="catalog">
+      <div class="catalog-header">
+        <h2>Каталог игр</h2>
+        <span>Выберите игру для просмотра функций</span>
+      </div>
+
+      <div class="games-grid">
+        <div class="game-card active" id="card-minecraft" onclick="selectGame('minecraft')">
+          <div class="game-info">
+            <div class="game-icon icon-mc">MC</div>
+            <div class="game-meta">
+              <h3>Minecraft 1.16.5</h3>
+              <p>Java Edition • 1.16.5</p>
+            </div>
+          </div>
+          <span class="game-status offline">Пока не работает</span>
+        </div>
+
+        <div class="game-card" id="card-robrun" onclick="selectGame('robrun')">
+          <div class="game-info">
+            <div class="game-icon icon-rr">RR</div>
+            <div class="game-meta">
+              <h3>ROB RUN</h3>
+              <p>PC Client • Latest Patch</p>
+            </div>
+          </div>
+          <span class="game-status">Undetected</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="stats-bar" id="overview">
+      <div class="stat-box">
+        <span class="stat-value offline" id="stat-status">Пока не работает</span>
+        <span class="stat-label">Статус клиента</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-value" id="stat-features-count">34 функции</span>
+        <span class="stat-label">Доступно в клиенте</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-value">24/7</span>
+        <span class="stat-label">Поддержка VoidClient</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-value" id="stat-version">1.16.5</span>
+        <span class="stat-label">Поддерживаемая версия</span>
+      </div>
+    </section>
+
+    <section class="hero-grid">
+      <div class="card">
+        <div class="preview-box">
+          <h2>VOIDCLIENT</h2>
+          <span id="preview-subtitle">Minecraft 1.16.5 • Пока не работает</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="product-header">
+          <h2 id="product-title">VoidClient — Minecraft 1.16.5 (Пока не работает)</h2>
+          <span class="badge-safe offline" id="product-badge">Пока не работает</span>
+        </div>
+        <p class="product-desc" id="product-desc">
+          Продвинутый клиент для Minecraft 1.16.5 с обходом популярных античитов (Grim, Matrix, Vulcan), плавной боевой системой и красивыми визуалами. В данный момент клиент находится на техническом обновлении и временно не работает.
+        </p>
+
+        <div class="specs-list">
+          <div class="spec-row">
+            <span>Система</span>
+            <strong>Windows 10 / 11</strong>
+          </div>
+          <div class="spec-row">
+            <span>Версия игры</span>
+            <strong id="spec-version">1.16.5</strong>
+          </div>
+          <div class="spec-row">
+            <span>Игра</span>
+            <strong id="spec-game">Minecraft 1.16.5 (Пока не работает)</strong>
+          </div>
+          <div class="spec-row">
+            <span>Доступ</span>
+            <strong>120 руб / Навсегда</strong>
+          </div>
+        </div>
+
+        <button class="btn-primary" id="download-btn" onclick="buyClient()">
+          Купить VoidClient для Minecraft 1.16.5 за 120 руб
+        </button>
+      </div>
+    </section>
+
+    <section class="card" id="features">
+      <div class="section-title">
+        <h3 id="features-title">Функционал Minecraft 1.16.5</h3>
+        <span id="features-badge" style="color: var(--muted); font-size: 14px;">34 функции</span>
+      </div>
+
+      <div class="tabs" id="tabs"></div>
+      <div class="features-grid" id="features-list"></div>
+    </section>
+  </div>
+
+  <script>
+    const ALLOWED_DOMAINS = ['@gmail.com', '@rambler.ru', '@icloud.com'];
+    const FORBIDDEN_LOGIN_REGEX = /[-_=+"@!№#;$%^:&?*(),><]/g;
+    const WEAK_PASSWORDS = [
+      '12345678', '123456789', '1234567890', 'qwerty123', 'qwertyui',
+      'password', 'password1', '11111111', '00000000', 'abcdefgh',
+      'zxcvbnm1', 'admin123', 'voidclient'
+    ];
+
+    function filterLoginInput(input) {
+      input.value = input.value.replace(FORBIDDEN_LOGIN_REGEX, '');
+    }
+
+    function openAuthModal(mode = 'login') {
+      document.getElementById('auth-modal').classList.add('show');
+      switchAuthTab(mode);
+    }
+
+    function closeAuthModal() {
+      document.getElementById('auth-modal').classList.remove('show');
+      hideAuthError();
+    }
+
+    function switchAuthTab(mode) {
+      hideAuthError();
+      const isLogin = mode === 'login';
+      document.getElementById('tab-login').classList.toggle('active', isLogin);
+      document.getElementById('tab-register').classList.toggle('active', !isLogin);
+      document.getElementById('form-login').style.display = isLogin ? 'block' : 'none';
+      document.getElementById('form-register').style.display = isLogin ? 'none' : 'block';
+    }
+
+    function showAuthError(text) {
+      const box = document.getElementById('auth-error');
+      box.textContent = text;
+      box.style.display = 'block';
+    }
+
+    function hideAuthError() {
+      document.getElementById('auth-error').style.display = 'none';
+    }
+
+    function getUsers() {
+      try {
+        return JSON.parse(localStorage.getItem('voidclient_users')) || [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveUsers(users) {
+      localStorage.setItem('voidclient_users', JSON.stringify(users));
+    }
+
+    function isAllowedEmail(email) {
+      const lower = email.toLowerCase();
+      return ALLOWED_DOMAINS.some(domain => lower.endsWith(domain) && lower.length > domain.length);
+    }
+
+    function validatePasswordStrength(password, username) {
+      if (password.length < 8) {
+        return 'Пароль должен содержать минимум 8 символов.';
+      }
+      if (WEAK_PASSWORDS.includes(password.toLowerCase())) {
+        return 'Этот пароль слишком простой. Придумайте более надёжный.';
+      }
+      if (/^(.)+$/.test(password)) {
+        return 'Пароль не должен состоять из одинаковых символов.';
+      }
+      if (username && password.toLowerCase().includes(username.toLowerCase())) {
+        return 'Пароль не должен содержать ваш логин.';
+      }
+      if (!/[a-zа-яё]/.test(password) || !/[A-ZА-ЯЁ]/.test(password) || !/[0-9]/.test(password)) {
+        return 'Пароль должен включать заглавную букву, строчную букву и цифру.';
+      }
+      return null;
+    }
+
+    function handleRegister(e) {
+      e.preventDefault();
+      hideAuthError();
+
+      const username = document.getElementById('reg-username').value.trim();
+      const email = document.getElementById('reg-email').value.trim();
+      const password = document.getElementById('reg-password').value;
+      const confirm = document.getElementById('reg-password-confirm').value;
+
+      if (FORBIDDEN_LOGIN_REGEX.test(username)) {
+        showAuthError('В логине использованы запрещённые символы: -_=+"@!№#;$%^:&?*(),><');
+        return;
+      }
+
+      if (username.length < 3) {
+        showAuthError('Логин должен содержать минимум 3 символа.');
+        return;
+      }
+
+      if (!isAllowedEmail(email)) {
+        showAuthError('Разрешена регистрация только с почтой @gmail.com, @rambler.ru или @icloud.com');
+        return;
+      }
+
+      const passError = validatePasswordStrength(password, username);
+      if (passError) {
+        showAuthError(passError);
+        return;
+      }
+
+      if (password !== confirm) {
+        showAuthError('Пароли не совпадают.');
+        return;
+      }
+
+      const users = getUsers();
+      if (users.some(u => u.username.toLowerCase() === username.toLowerCase())) {
+        showAuthError('Пользователь с таким логином уже существует.');
+        return;
+      }
+
+      if (users.some(u => u.email.toLowerCase() === email.toLowerCase())) {
+        showAuthError('Эта почта уже зарегистрирована.');
+        return;
+      }
+
+      const newUser = { username, email, password };
+      users.push(newUser);
+      saveUsers(users);
+      setCurrentUser(newUser);
+      closeAuthModal();
+    }
+
+    function handleLogin(e) {
+      e.preventDefault();
+      hideAuthError();
+
+      const username = document.getElementById('login-username').value.trim();
+      const password = document.getElementById('login-password').value;
+
+      const users = getUsers();
+      const found = users.find(
+        u => u.username.toLowerCase() === username.toLowerCase() && u.password === password
+      );
+
+      if (!found) {
+        showAuthError('Неверный логин или пароль.');
+        return;
+      }
+
+      setCurrentUser(found);
+      closeAuthModal();
+    }
+
+    function setCurrentUser(user) {
+      localStorage.setItem('voidclient_current_user', JSON.stringify(user));
+      updateAuthUI();
+    }
+
+    function getCurrentUser() {
+      try {
+        return JSON.parse(localStorage.getItem('voidclient_current_user'));
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function logoutUser() {
+      localStorage.removeItem('voidclient_current_user');
+      updateAuthUI();
+    }
+
+    function updateAuthUI() {
+      const user = getCurrentUser();
+      const loginBtn = document.getElementById('open-auth-btn');
+      const userPill = document.getElementById('user-pill');
+
+      if (user) {
+        loginBtn.style.display = 'none';
+        userPill.style.display = 'flex';
+        document.getElementById('user-name').textContent = user.username;
+        document.getElementById('user-email').textContent = user.email;
+        document.getElementById('user-avatar').textContent = user.username.charAt(0);
+      } else {
+        loginBtn.style.display = 'inline-block';
+        userPill.style.display = 'none';
+      }
+    }
+
+    document.getElementById('auth-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'auth-modal') closeAuthModal();
+    });
+
+    const gamesData = {
+      minecraft: {
+        name: "Minecraft 1.16.5",
+        specGame: "Minecraft 1.16.5 (Пока не работает)",
+        title: "VoidClient — Minecraft 1.16.5 (Пока не работает)",
+        subtitle: "Minecraft 1.16.5 • Пока не работает",
+        desc: "Продвинутый клиент для Minecraft 1.16.5 с обходом популярных античитов (Grim, Matrix, Vulcan), плавной боевой системой и красивыми визуалами. В данный момент клиент находится на техническом обновлении и временно не работает.",
+        version: "1.16.5",
+        statusText: "Пока не работает",
+        isOffline: true,
+        totalCount: "34 функции",
+        categories: {
+          "Combat (7)": [
+            "KillAura", "TriggerBot", "HitBoxes",
+            "AutoTotem", "Velocity", "Criticals", "AutoCrystal"
+          ],
+          "Movement (7)": [
+            "Fly", "Speed", "NoSlow",
+            "Scaffold", "Spider", "Step", "Strafe"
+          ],
+          "Visuals (8)": [
+            "TargetESP", "ChinaHat", "Tracers",
+            "ChestESP", "FullBright", "NameTags", "JumpCircles", "Freecam"
+          ],
+          "Player & Misc (6)": [
+            "ChestStealer", "AutoArmor", "InvMove",
+            "FastBreak", "NoFall", "AutoReconnect"
+          ],
+          "Configs & HUD (6)": [
+            "Cloud Configs", "TargetHUD", "ArrayList",
+            "Keybinds", "Theme Editor", "Stream Proof"
+          ]
+        }
+      },
+      robrun: {
+        name: "ROB RUN",
+        specGame: "ROB RUN",
+        title: "VoidClient — ROB RUN",
+        subtitle: "ROB RUN • Визуальный обзор и демонстрация интерфейса",
+        desc: "Приватное решение для ROB RUN с гибкой настройкой наведения, подсветкой игроков и объектов, радаром и системой конфигураций.",
+        version: "Latest",
+        statusText: "Undetected",
+        isOffline: false,
+        totalCount: "62 функции",
+        buyUrl: "https://funpay.com/lots/offer?id=83232508",
+        categories: {
+          "Aimbot (15)": [
+            { name: "Enable", desc: "Включение автоматического прицеливания по своей клавише (по умолчанию правая кнопка мыши)" },
+            { name: "FOV", desc: "Радиус захвата целей вокруг прицела, 20–600 px — чем меньше, тем естественнее поведение" },
+            { name: "Smoothing", desc: "Плавность наведения 1–20: высокие значения имитируют ручное прицеливание" },
+            { name: "Max Distance", desc: "Ограничение дистанции работы аимбота, 25–600 м — отсекает дальние цели" },
+            { name: "Hitbox", desc: "Точка наведения: голова, шея, грудь или авто" },
+            { name: "Priority", desc: "Выбор логики захвата: ближе к прицелу, ближайший или самый дальний" },
+            { name: "Lowest HP First", desc: "Сначала игрок с наименьшим здоровьем — для аима и Silent Aim" },
+            { name: "Behind Walls", desc: "Наведение и на цели за укрытиями" },
+            { name: "Draw FOV / Fill FOV", desc: "Круг поля наводки и его заливка с выбором цвета и мягкостью края 5–100 %" },
+            { name: "Aim Line", desc: "Линия из центра прицела к выбранной цели с выбором цвета" },
+            { name: "Prediction", desc: "Упреждение движущейся цели, сила 0–300 %" },
+            { name: "Silent Aim", desc: "Пуля летит в цель, камера остаётся на месте: своё поле захвата 20–600 px, дистанция 25–600 м, хитбокс, приоритет, работа за укрытиями, круг с заливкой и линия" },
+            { name: "Target", desc: "Выбор целей: полиция, грабители, гражданские, NPC — лишние группы отключаются" },
+            { name: "Ignore in Vehicle / Knocked / Party", desc: "Аим не трогает игроков в машине, нокнутых и свою пати" },
+            { name: "Ignore Friends", desc: "Аим не трогает друзей из вашего списка" }
+          ],
+          "Visuals (34)": [
+            { name: "Player ESP", desc: "Подсветка игроков, режим «Только враги», дальность отрисовки 50–1250 м" },
+            { name: "Visible Check", desc: "Видимые и скрытые за стеной игроки своими цветами, проверка по частям тела, перекраска рамки, скелета, заливки и линий" },
+            { name: "Box", desc: "Рамка вокруг игрока: уголки или полная, толщина и заливка" },
+            { name: "Name / Distance", desc: "Никнейм над головой и расстояние до игрока" },
+            { name: "Weapon & Armor", desc: "Оружие значком, названием или вместе, бронежилет значком или текстом, груз под игроком или над именем" },
+            { name: "Colour by Role", desc: "9 ролей своими цветами: грабители, полиция, своя пати, мирные, игроки хаба, поселенцы, заключённые, кланы, остальные; выбор, что окрашивается" },
+            { name: "Skeleton", desc: "Скелет модели с выбором цвета, стили Lines, Bones, Dashed, Dots, Ghost и анимации Pulse, Rainbow, Wave, Flow, Neon, Fire" },
+            { name: "Head Dot / Snaplines", desc: "Кольцо вокруг головы и линии к игрокам от низа или от центра экрана" },
+            { name: "Health & Armor", desc: "Здоровье и броня каждого игрока полоской и числом; у чужих считается по попаданиям" },
+            { name: "Reload", desc: "Видно, кто из игроков перезаряжается" },
+            { name: "Hiding Players", desc: "Метка с ником на шкафу, мусорке или туалете, где прячется игрок" },
+            { name: "Off-screen Arrows", desc: "Стрелки к игрокам за экраном: радиус 60–900 px, размер 50–250 %, дальность до 1250 м, дистанция, цвет по роли" },
+            { name: "Friends", desc: "Свой список друзей: по нику или из игроков рядом, свой цвет" },
+            { name: "Live Preview", desc: "Живое 3D-превью: модели игры с ESP прямо в меню, каждая настройка видна сразу" },
+            { name: "Loot ESP", desc: "Метки предметов, точек лута и контейнеров, скрытие пустых, радиус 25–500 м" },
+            { name: "Min Rarity / Min Price", desc: "Фильтр редкости All, Uncommon+, Rare+, Epic+, Legendary+, Exotic и фильтр по цене до $100 000" },
+            { name: "Show Loot / Show Weapons / Show All Cargo", desc: "Обычный лут включается отдельно; оружие и груз видны при любом фильтре редкости и цены" },
+            { name: "Cargo in Buildings", desc: "Ящики с медикаментами, электроникой, ювелиркой, автозапчастями, реагенты, наркотики, кусты и ящики с оружием прямо в зданиях" },
+            { name: "Price", desc: "Цена предметов у торговца и сумма за сдачу груза" },
+            { name: "Highlight Rare", desc: "Кольцо вокруг редкого лута и увеличенный радиус показа 100–300 %" },
+            { name: "Labels", desc: "Картинка предмета, тип, дистанция, редкость, ценность, статус и цена; полоска слева, обводка, название цветом редкости; фон, размер и прозрачность" },
+            { name: "Line to Valuable Loot", desc: "Линия к ценному луту от выбранной редкости или любой, с минимальной ценой" },
+            { name: "Kinds / Bags / Container Contents", desc: "Предметы на земле, груз, точки лута, контейнеры, наличные, выпавшие сумки — каждое отдельно; сумки и лут из машин со своей дальностью; содержимое открытого контейнера на экране" },
+            { name: "Cash Amount", desc: "Сумма наличных в кучах денег и в фургоне контрабандиста" },
+            { name: "Vehicle ESP", desc: "Рамка 2D или 3D, модель, владелец и расстояние, радиус 50–1000 м" },
+            { name: "Colour by Kind", desc: "Полицейские машины, ваша машина, машины пати и машины с игроками своими цветами, каждый вид отключается" },
+            { name: "Occupied Only", desc: "Показывать только машины, в которых кто-то есть" },
+            { name: "Robberies", desc: "Охранные панели, металлоискатели, двери сейфов и сигнализации с состоянием; бдительные NPC и таймер вызова полиции" },
+            { name: "Cameras", desc: "Камеры охраны: зона обзора и состояние, сломанные и тревога своими цветами" },
+            { name: "World", desc: "Торговцы, полицейский пост, укрытия, зарядные станции, двери и метки смерти игроков (10–600 с), дальность до 1500 м" },
+            { name: "Bases", desc: "Владелец и постройки, защита и двери, отмывание денег, контейнеры, радиус 100–1500 м" },
+            { name: "Base List / Workstations", desc: "Список всех баз (владелец, дистанция, защита, состояние), рабочие станции, открытые двери, своя база и базы клана своими цветами" },
+            { name: "Bullet Tracers", desc: "Ваши, вражеские и союзные выстрелы своими цветами, точки попаданий, время следа 1–10 с, толщина 1–6 px" },
+            { name: "Grenade Path", desc: "Траектория своего броска и брошенных гранат, точка приземления" }
+          ],
+          "World & Radar (4)": [
+            "2D Radar", "Safe Zones", "Custom Colors", "Waypoints"
+          ],
+          "Misc (4)": [
+            "Fast Loot", "No Recoil", "FOV Changer", "Crosshair"
+          ],
+          "Configs & Menu (5)": [
+            "Cloud Configs", "Save / Load", "Custom Hotkeys",
+            "Language (RU/EN)", "DPI Scale"
+          ]
+        }
+      }
+    };
+
+    let currentGame = "minecraft";
+
+    function selectGame(gameKey) {
+      currentGame = gameKey;
+      const game = gamesData[gameKey];
+
+      document.querySelectorAll('.game-card').forEach(c => c.classList.remove('active'));
+      document.getElementById('card-' + gameKey).classList.add('active');
+
+      const statusEl = document.getElementById('stat-status');
+      statusEl.textContent = game.statusText;
+      statusEl.className = 'stat-value ' + (game.isOffline ? 'offline' : 'safe');
+
+      const badgeEl = document.getElementById('product-badge');
+      badgeEl.textContent = game.isOffline ? 'Пока не работает' : 'Безопасно';
+      badgeEl.className = 'badge-safe' + (game.isOffline ? ' offline' : '');
+
+      document.getElementById('stat-features-count').textContent = game.totalCount;
+      document.getElementById('stat-version').textContent = game.version;
+      document.getElementById('preview-subtitle').textContent = game.subtitle;
+      document.getElementById('product-title').textContent = game.title;
+      document.getElementById('product-desc').textContent = game.desc;
+      document.getElementById('spec-version').textContent = game.version;
+      document.getElementById('spec-game').textContent = game.specGame;
+      document.getElementById('download-btn').textContent = "Купить VoidClient для " + game.name + " за 120 руб";
+      document.getElementById('features-title').textContent = "Функционал " + game.name;
+      document.getElementById('features-badge').textContent = game.totalCount;
+
+      renderTabs(game.categories);
+    }
+
+    function renderTabs(categoriesObj) {
+      const tabsContainer = document.getElementById('tabs');
+      tabsContainer.innerHTML = '';
+
+      const keys = Object.keys(categoriesObj);
+      keys.forEach((key, index) => {
+        const btn = document.createElement('button');
+        btn.className = 'tab-btn' + (index === 0 ? ' active' : '');
+        btn.textContent = key;
+        btn.onclick = () => {
+          document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          renderFeatures(categoriesObj[key]);
+        };
+        tabsContainer.appendChild(btn);
+      });
+
+      renderFeatures(categoriesObj[keys]);
+    }
+
+    function renderFeatures(items) {
+      const listContainer = document.getElementById('features-list');
+      listContainer.innerHTML = '';
+      items.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'feature-item';
+
+        if (typeof item === 'object') {
+          const titleDiv = document.createElement('div');
+          titleDiv.className = 'feature-title';
+          titleDiv.textContent = item.name;
+
+          const descDiv = document.createElement('div');
+          descDiv.className = 'feature-desc';
+          descDiv.textContent = item.desc;
+
+          div.appendChild(titleDiv);
+          div.appendChild(descDiv);
+        } else {
+          const titleDiv = document.createElement('div');
+          titleDiv.className = 'feature-title';
+          titleDiv.textContent = item;
+          div.appendChild(titleDiv);
+        }
+
+        listContainer.appendChild(div);
+      });
+    }
+
+    function buyClient() {
+      const user = getCurrentUser();
+      if (!user) {
+        openAuthModal('login');
+        showAuthError('Войдите в аккаунт или зарегистрируйтесь перед покупкой.');
+        return;
+      }
+      const game = gamesData[currentGame];
+      if (game.buyUrl) {
+        window.open(game.buyUrl, '_blank', 'noopener,noreferrer');
+        return;
+      }
+      alert("Переход к оплате VoidClient для " + game.name + " (120 руб) для аккаунта " + user.username + "...");
+    }
+
+    selectGame('minecraft');
+    updateAuthUI();
+
+    const canvas = document.getElementById('rain-canvas');
+    const ctx = canvas.getContext('2d');
+
+    let width = canvas.width = window.innerWidth;
+    let height = canvas.height = window.innerHeight;
+
+    window.addEventListener('resize', () => {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    });
+
+    let drops = [];
+    let splashes = [];
+    const targetDropCount = 220;
+    let lightningAlpha = 0;
+
+    function createDrop(randomY = false) {
+      const z = Math.random() * 0.8 + 0.2;
+      return {
+        x: Math.random() * (width + 200) - 100,
+        y: randomY ? Math.random() * height : -40,
+        z: z,
+        length: (Math.random() * 18 + 14) * z,
+        speed: (Math.random() * 8 + 13) * z,
+        wind: -2.4 * z,
+        thickness: Math.max(0.5, 1.5 * z),
+        opacity: (Math.random() * 0.35 + 0.15) * z
+      };
+    }
+
+    for (let i = 0; i < targetDropCount; i++) {
+      drops.push(createDrop(true));
+    }
+
+    function createSplash(x, y, z) {
+      if (z < 0.55) return;
+      const count = Math.floor(Math.random() * 3) + 2;
+      for (let i = 0; i < count; i++) {
+        splashes.push({
+          x: x,
+          y: y,
+          vx: (Math.random() - 0.5) * 3.2 * z,
+          vy: -(Math.random() * 2.5 + 1.2) * z,
+          alpha: 0.5 * z,
+          radius: Math.random() * 1.2 + 0.6
+        });
+      }
+    }
+
+    function animateRain() {
+      ctx.clearRect(0, 0, width, height);
+
+      if (Math.random() < 0.0018 && lightningAlpha <= 0) {
+        lightningAlpha = 0.14;
+      }
+      if (lightningAlpha > 0) {
+        ctx.fillStyle = `rgba(196, 181, 253, ${lightningAlpha})`;
+        ctx.fillRect(0, 0, width, height);
+        lightningAlpha -= 0.008;
+      }
+
+      for (let i = 0; i < drops.length; i++) {
+        const d = drops[i];
+        const endX = d.x + d.wind;
+        const endY = d.y + d.length;
+
+        const grad = ctx.createLinearGradient(d.x, d.y, endX, endY);
+        grad.addColorStop(0, `rgba(180, 195, 255, 0)`);
+        grad.addColorStop(1, `rgba(205, 215, 255, ${d.opacity})`);
+
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = d.thickness;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(d.x, d.y);
+        ctx.lineTo(endX, endY);
+        ctx.stroke();
+
+        d.x += d.wind;
+        d.y += d.speed;
+
+        if (d.y > height) {
+          createSplash(d.x, height - 2, d.z);
+          drops[i] = createDrop(false);
+        }
+      }
+
+      for (let i = splashes.length - 1; i >= 0; i--) {
+        const s = splashes[i];
+        ctx.fillStyle = `rgba(205, 215, 255, ${s.alpha})`;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+        ctx.fill();
+
+        s.x += s.vx;
+        s.y += s.vy;
+        s.vy += 0.18;
+        s.alpha -= 0.025;
+
+        if (s.alpha <= 0) {
+          splashes.splice(i, 1);
+        }
+      }
+
+      requestAnimationFrame(animateRain);
+    }
+
+    animateRain();
+  </script>
+</body>
+</html>
